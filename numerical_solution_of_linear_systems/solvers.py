@@ -1,8 +1,4 @@
-"""Учебные реализации прямых и итерационных методов решения Ax=b.
-
-Все вычисления — float64. Готовые решатели NumPy используются только
-в diagnostics(), а не в реализациях девяти методов.
-"""
+"""Девять методов решения Ax=b и диагностика сходимости."""
 
 from dataclasses import dataclass
 
@@ -89,11 +85,7 @@ def gaussian_elimination(A, b):
 
 
 def lu_factor(A):
-    """A=LU без перестановок, схема Дулиттла, diag(L)=1.
-
-    Если ведущий элемент мал, разложение не применяется; система не меняется.
-    Для SPD-матрицы все ведущие главные миноры положительны.
-    """
+    """Разложение A=LU без перестановок, diag(L)=1 (схема Дулиттла)."""
     A, _ = validate_system(A, np.zeros(len(A)))
     n, tol = len(A), pivot_tolerance(A)
     L, U = np.eye(n), np.zeros_like(A)
@@ -131,10 +123,8 @@ def iterate(A, b, method, *, x0=None, rtol=1e-10, atol=1e-12,
             max_iter=10000, omega=1.05):
     """Семь методов с общим критерием ||b-Ax||₂ <= atol+rtol*||b||₂.
 
-    residuals[0] соответствует x0; далее записана истинная невязка каждого
-    принятого приближения. В CG/BiCGStab рекуррентная невязка используется
-    для направления, но никогда не подменяет невязку для критерия останова.
-    Неприменимость, breakdown и лимит итераций отражаются в status.
+    История начинается с невязки x0. Остановка проверяется по b-Ax,
+    даже когда CG/BiCGStab обновляют рабочую невязку рекуррентно.
     """
     A, b = validate_system(A, b)
     if method not in METHOD_NAMES:
@@ -164,7 +154,7 @@ def iterate(A, b, method, *, x0=None, rtol=1e-10, atol=1e-12,
     if method in {"jacobi", "gauss_seidel", "sor"} and np.any(np.abs(np.diag(A)) <= pivot_tolerance(A)):
         return finish("not_applicable", "На диагонали есть нулевой или численно малый элемент.")
 
-    # Состояние CG и BiCGStab. Предобусловливание не используется.
+    # Рабочие векторы и коэффициенты CG/BiCGStab.
     p, shadow = r.copy(), r.copy()
     v = np.zeros_like(r)
     rho_old = alpha = stabilization = 1.0
@@ -249,10 +239,9 @@ def iterate(A, b, method, *, x0=None, rtol=1e-10, atol=1e-12,
 
 
 def diagnostics(A, omega=1.05):
-    """Характеристики A и спектральные радиусы матриц стационарных итераций.
+    """Характеристики A и спектральные радиусы матриц итераций.
 
-    Здесь np.linalg.solve используется только для диагностических матриц B,
-    а не для получения решения исследуемой СЛАУ.
+    np.linalg.solve нужен только для построения матриц итераций.
     """
     A, _ = validate_system(A, np.zeros(len(A)))
     D, L, U = np.diag(np.diag(A)), np.tril(A, -1), np.triu(A, 1)
