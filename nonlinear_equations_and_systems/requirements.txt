@@ -1,0 +1,2 @@
+numpy>=1.26
+ipykernel>=6.29
